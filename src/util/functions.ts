@@ -169,19 +169,45 @@ export async function callWebHook(
       // sur les octets transmis, pas sur une re-sérialisation indépendante qui pourrait
       // différer (ordre des clés, toJSON() dépendant du temps, etc.).
       const body = JSON.stringify(data);
-      const timestamp = Math.floor(Date.now() / 1000).toString();
-      const signature = Crypto.createHmac('sha256', envConfig.wppWebhookSecret)
-        .update(`${timestamp}.${body}`)
-        .digest('hex');
 
-      api
-        .post(webhook, body, {
-          headers: {
-            'Content-Type': 'application/json',
-            'x-webhook-timestamp': timestamp,
-            'x-webhook-signature': signature,
-          },
-        })
+      // Nouvel essai SEULEMENT quand le bot est injoignable (connexion refusée/coupée avant toute
+      // réponse, ou 502/503/504 d'un relais) — typiquement un redémarrage de quelques dizaines de
+      // secondes. Jamais après un délai dépassé : le message a pu être traité, le rejouer le
+      // traiterait deux fois. Chaque essai est signé avec un horodatage frais (fenêtre de 5 min).
+      const send = async () => {
+        const delays = [5000, 15000, 40000, 90000];
+        for (let attempt = 0; ; attempt++) {
+          const ts = Math.floor(Date.now() / 1000).toString();
+          const sig = Crypto.createHmac('sha256', envConfig.wppWebhookSecret)
+            .update(`${ts}.${body}`)
+            .digest('hex');
+          try {
+            return await api.post(webhook, body, {
+              headers: {
+                'Content-Type': 'application/json',
+                'x-webhook-timestamp': ts,
+                'x-webhook-signature': sig,
+              },
+            });
+          } catch (e: any) {
+            const status = e?.response?.status;
+            const unreachable =
+              (!e?.response &&
+                [
+                  'ECONNREFUSED',
+                  'ECONNRESET',
+                  'EHOSTUNREACH',
+                  'ENOTFOUND',
+                ].includes(e?.code)) ||
+              status === 502 ||
+              status === 503 ||
+              status === 504;
+            if (!unreachable || attempt >= delays.length) throw e;
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+          }
+        }
+      };
+      send()
         .then(() => {
           try {
             const events = ['unreadmessages', 'onmessage'];
