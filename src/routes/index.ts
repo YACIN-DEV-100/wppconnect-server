@@ -886,7 +886,7 @@ routes.get(
   verifyToken,
   MiscController.takeScreenshot
 );
-routes.post('/api/:session/set-limit', MiscController.setLimit);
+routes.post('/api/:session/set-limit', verifyToken, MiscController.setLimit);
 
 //Communitys
 routes.post(
@@ -958,7 +958,7 @@ routes.post(
   NewsletterController.muteNewsletter
 );
 
-routes.post('/api/:session/chatwoot', DeviceController.chatWoot);
+routes.post('/api/:session/chatwoot', verifyToken, DeviceController.chatWoot);
 
 // Api Doc
 routes.use('/api-docs', swaggerUi.serve as any);
