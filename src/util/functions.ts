@@ -33,6 +33,7 @@ import { config as envConfig } from '../config/env';
 import { convert } from '../mapper/index';
 import { ServerOptions } from '../types/ServerOptions';
 import { bucketAlreadyExists } from './bucketAlreadyExists';
+import { isVoiceMessage, voiceNotice } from './voiceMessage';
 
 // Timeout de 15s — aucun n'était configuré (défaut axios = infini). Utilisé
 // pour l'envoi des webhooks clients (callWebHook) et l'appel interne que le
@@ -146,11 +147,14 @@ export async function callWebHook(
     // Pour les messages entrants, on ne relaie que les types que le
     // récepteur sait traiter.
     const allowedTypes = ['chat', 'image', 'list_response'];
-    if (event === 'onmessage' && !allowedTypes.includes(data?.type)) {
+    // Vocal : signalé au bot sans son contenu (voir voiceMessage.ts).
+    const voice = isVoiceMessage(event, data);
+    if (event === 'onmessage' && !voice && !allowedTypes.includes(data?.type)) {
       return;
     }
 
-    if (req.serverOptions.webhook.autoDownload)
+    if (voice) data = voiceNotice(data);
+    else if (req.serverOptions.webhook.autoDownload)
       await autoDownload(client, req, data);
     try {
       const chatId =
@@ -185,7 +189,13 @@ export async function callWebHook(
         .then(() => {
           try {
             const events = ['unreadmessages', 'onmessage'];
-            if (events.includes(event) && req.serverOptions.webhook.readMessage)
+            // Un vocal reste « non lu » : l'équipe peut encore le repérer et
+            // l'écouter depuis le téléphone du bot.
+            if (
+              !voice &&
+              events.includes(event) &&
+              req.serverOptions.webhook.readMessage
+            )
               client.sendSeen(chatId);
           } catch (e) {}
         })
