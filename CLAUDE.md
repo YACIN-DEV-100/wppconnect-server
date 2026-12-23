@@ -164,3 +164,11 @@ puppeteer). Mise à jour : `yarn up -R @wppconnect/wa-js`.
 tester après déploiement ; sinon retour en arrière avec
 `~/bin/wpp-deploy.sh 2759d32bd39c44cce53a8c952973a2633781a066` (dernière
 version avant ce changement).
+
+## Messages transmis au bot (23/12/2026)
+
+`callWebHook` (`src/util/functions.ts`) ne relaie en `onmessage` que `chat`, `image` et
+`list_response`. Les vocaux (`ptt`, `audio`) sont signalés au bot SANS leur contenu
+(`src/util/voiceMessage.ts`) pour qu'il réponde « je ne peux pas écouter les vocaux » ; ils restent
+non lus sur le téléphone du bot. Tout nouveau type géré par `apps/bot` doit être ajouté ici aussi,
+sinon il n'arrive jamais. Test : `src/tests/util/voiceWebhook.test.ts`.
