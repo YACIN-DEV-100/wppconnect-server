@@ -189,8 +189,7 @@ export async function callWebHook(
         .then(() => {
           try {
             const events = ['unreadmessages', 'onmessage'];
-            // Un vocal reste « non lu » : l'équipe peut encore le repérer et
-            // l'écouter depuis le téléphone du bot.
+            // Vocal : pas marqué lu ici (il le devient quand le bot répond).
             if (
               !voice &&
               events.includes(event) &&

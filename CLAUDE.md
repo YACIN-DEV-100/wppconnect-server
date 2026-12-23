@@ -169,6 +169,6 @@ version avant ce changement).
 
 `callWebHook` (`src/util/functions.ts`) ne relaie en `onmessage` que `chat`, `image` et
 `list_response`. Les vocaux (`ptt`, `audio`) sont signalés au bot SANS leur contenu
-(`src/util/voiceMessage.ts`) pour qu'il réponde « je ne peux pas écouter les vocaux » ; ils restent
-non lus sur le téléphone du bot. Tout nouveau type géré par `apps/bot` doit être ajouté ici aussi,
+(`src/util/voiceMessage.ts`) pour qu'il réponde « je ne peux pas écouter les vocaux » . Constaté le
+24/12/2026 : ils passent quand même en « lu » dès que le bot répond (envoi d'un message = conversation lue). Tout nouveau type géré par `apps/bot` doit être ajouté ici aussi,
 sinon il n'arrive jamais. Test : `src/tests/util/voiceWebhook.test.ts`.
